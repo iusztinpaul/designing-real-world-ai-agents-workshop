@@ -133,11 +133,12 @@ Set via environment variables (or `.env` file):
 | `GOOGLE_API_KEY` | Yes | — | Google AI Studio API key for Gemini |
 | `OPIK_API_KEY` | No | — | Enables LLM observability via Opik |
 | `OPIK_WORKSPACE` | No | — | Opik workspace name |
+| `OPIK_URL_OVERRIDE` | No | — | Self-hosted Opik URL (e.g. `http://localhost:5173/api`); enables Opik without an API key and takes precedence over cloud |
 | `OPIK_PROJECT_NAME` | No | `research-agent` | Opik project name |
 
 ## Observability
 
-When `OPIK_API_KEY` is set, every Gemini call and tool invocation is traced via [Opik](https://www.comet.com/site/products/opik/). You can see:
+When `OPIK_URL_OVERRIDE` (self-hosted) or `OPIK_API_KEY` (cloud) is set, every Gemini call and tool invocation is traced via [Opik](https://www.comet.com/site/products/opik/). You can see:
 
 - Full LLM input/output for each call
 - Latency per tool and per Gemini request

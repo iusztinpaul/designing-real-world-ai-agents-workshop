@@ -43,10 +43,16 @@ opik_context = OpikContext()
 
 
 def configure_opik() -> bool:
-    """Configure Opik monitoring if credentials are available.
+    """Configure Opik monitoring if a destination is available.
 
-    Opik activates when OPIK_API_KEY is set. OPIK_WORKSPACE is optional
-    and defaults to the user's default workspace.
+    Opik activates when either OPIK_URL_OVERRIDE (self-hosted instance) or
+    OPIK_API_KEY (Comet cloud) is set. When both are set, the self-hosted
+    instance wins. OPIK_WORKSPACE is optional for cloud and defaults to the
+    user's default workspace. Traces go to the OPIK_PROJECT_NAME project.
+
+    Side effects:
+        Exports OPIK_PROJECT_NAME to the process environment. In cloud mode,
+        overwrites the user's Opik config file.
 
     Returns:
         True if Opik was configured, False otherwise.
@@ -54,7 +60,10 @@ def configure_opik() -> bool:
 
     settings = get_settings()
     if not is_opik_enabled():
-        logger.warning("OPIK_API_KEY is not set. Set it to enable LLMOps with Opik.")
+        logger.warning(
+            "Neither OPIK_URL_OVERRIDE nor OPIK_API_KEY is set. "
+            "Set one to enable LLMOps with Opik."
+        )
         return False
 
     os.environ["OPIK_PROJECT_NAME"] = settings.opik_project_name
@@ -62,21 +71,31 @@ def configure_opik() -> bool:
     try:
         import opik
 
-        opik.configure(
-            api_key=settings.opik_api_key.get_secret_value(),
-            workspace=settings.opik_workspace,
-            use_local=False,
-            force=True,
-            automatic_approvals=True,
-        )
+        if settings.opik_url_override:
+            # Self-hosted: keep the config in-process (force=False) so the
+            # user's ~/.opik.config is left untouched.
+            opik.configure(
+                url=settings.opik_url_override,
+                use_local=True,
+                force=False,
+                automatic_approvals=True,
+            )
+        else:
+            opik.configure(
+                api_key=settings.opik_api_key.get_secret_value(),
+                workspace=settings.opik_workspace,
+                use_local=False,
+                force=True,
+                automatic_approvals=True,
+            )
 
         logger.info("Opik configured successfully!")
 
         return True
     except Exception:
         logger.warning(
-            "Could not configure Opik. Check your OPIK_API_KEY or other OPIK_* "
-            "environment variables."
+            "Could not configure Opik. Check your OPIK_URL_OVERRIDE, OPIK_API_KEY "
+            "or other OPIK_* environment variables."
         )
         return False
 
@@ -101,8 +120,8 @@ def track_genai_client(client: object) -> object:
 
 
 def is_opik_enabled() -> bool:
-    """Check if Opik monitoring is enabled."""
+    """Check if Opik monitoring is enabled (self-hosted URL or cloud API key set)."""
 
     settings = get_settings()
 
-    return settings.opik_api_key is not None
+    return settings.opik_url_override is not None or settings.opik_api_key is not None

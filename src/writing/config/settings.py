@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     opik_workspace: str | None = Field(
         default=None, alias="OPIK_WORKSPACE", description="The Opik workspace name"
     )
+    opik_url_override: str | None = Field(
+        default=None,
+        alias="OPIK_URL_OVERRIDE",
+        description="URL of a self-hosted Opik instance, e.g. http://localhost:5173/api",
+    )
     opik_project_name: str = Field(
         default="writing-workflow",
         alias="OPIK_PROJECT_NAME",
